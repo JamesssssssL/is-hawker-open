@@ -13,7 +13,7 @@
 <body>
   <header class="site-header">
     <div class="container">
-      <h1>Hawker Status</h1>
+      <h1>Is Hawker Open?</h1>
       <p class="tagline">
         Search a hawker centre by name or location to see if it is open today.
       </p>
@@ -22,6 +22,9 @@
         <label class="sr-only" for="search-input">Search hawker centres</label>
         <input id="search-input" name="q" type="search" placeholder="Try “Amoy” or “Ang Mo Kio”" autocomplete="off" />
         <button type="submit">Search</button>
+        <button id="nearby-button" class="nearby-button" type="button" aria-pressed="false">
+          Near me
+        </button>
       </form>
     </div>
   </header>

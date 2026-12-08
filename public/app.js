@@ -1,14 +1,16 @@
-
-
 const paginationNav = document.querySelector("#pagination");
 const prevButton = document.querySelector("#prev-page");
 const nextButton = document.querySelector("#next-page");
 const pageInfo = document.querySelector("#page-info");
+const nearbyButton = document.querySelector("#nearby-button");
 
 const PAGE_SIZE = 5; // keep in sync with the limit you want
+const NEARBY_RADIUS_KM = 2;
+
 let currentPage = 1;
 let currentQuery = "";
-
+/** @type {{ lat: number, lng: number } | null} */
+let currentLocation = null;
 
 /**
  * Small vanilla frontend for the hawker API.
@@ -30,6 +32,7 @@ form.addEventListener("submit", (event) => {
 });
 
 // Search as the user types, without firing a request on every keystroke.
+// Typing clears any "near me" filter, since the text is a new search.
 input.addEventListener("input", () => {
   window.clearTimeout(debounceTimer);
   debounceTimer = window.setTimeout(() => {
@@ -39,20 +42,88 @@ input.addEventListener("input", () => {
 
 prevButton.addEventListener("click", () => {
   window.clearTimeout(debounceTimer);
-  search(currentQuery, currentPage - 1);
+  search(currentQuery, currentPage - 1, currentLocation);
 });
 
 nextButton.addEventListener("click", () => {
   window.clearTimeout(debounceTimer);
-  search(currentQuery, currentPage + 1);
+  search(currentQuery, currentPage + 1, currentLocation);
+});
+
+nearbyButton.addEventListener("click", () => {
+  window.clearTimeout(debounceTimer);
+  searchNearby();
 });
 
 /**
- * @param {string} query
+ * Ask the browser for the user's position, then search within
+ * NEARBY_RADIUS_KM of it.
  */
-async function search(query, page = 1) {
+async function searchNearby() {
+  if (!("geolocation" in navigator)) {
+    setStatus("Location is not supported in this browser.", "error");
+    return;
+  }
+
+  nearbyButton.disabled = true;
+  setStatus("Getting your location…", "loading");
+
+  try {
+    const position = await getPosition();
+    const { latitude, longitude } = position.coords;
+    await search(input.value.trim(), 1, {
+      lat: latitude,
+      lng: longitude,
+    });
+  } catch (error) {
+    console.error(error);
+    results.replaceChildren();
+    paginationNav.hidden = true;
+    setStatus(locationErrorMessage(error), "error");
+  } finally {
+    nearbyButton.disabled = false;
+  }
+}
+
+/** @returns {Promise<GeolocationPosition>} */
+function getPosition() {
+  return new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(resolve, reject, {
+      enableHighAccuracy: false,
+      timeout: 10000,
+      maximumAge: 60000,
+    });
+  });
+}
+
+/**
+ * @param {unknown} error
+ * @returns {string}
+ */
+function locationErrorMessage(error) {
+  const code = /** @type {{ code?: number }} */ (error)?.code;
+
+  if (code === 1) {
+    return "Location permission denied. Allow location access to use Near me.";
+  }
+  if (code === 2) {
+    return "Your location is unavailable right now.";
+  }
+  if (code === 3) {
+    return "Getting your location timed out. Please try again.";
+  }
+  return "Could not get your location. Please try again.";
+}
+
+/**
+ * @param {string} query
+ * @param {number} [page]
+ * @param {{ lat: number, lng: number } | null} [location]
+ */
+async function search(query, page = 1, location = null) {
   currentPage = page;
-  currentQuery = query
+  currentQuery = query;
+  currentLocation = location;
 
   // Cancel the previous request so an older response cannot overwrite a newer one.
   if (activeController) {
@@ -60,16 +131,26 @@ async function search(query, page = 1) {
   }
   activeController = new AbortController();
 
-  setStatus(
-    query ? `Searching for “${query}”…` : "Loading all hawker centres…",
-    "loading",
-  );
+  if (location) {
+    setStatus("Finding hawker centres near you…", "loading");
+  } else {
+    setStatus(
+      query ? `Searching for “${query}”…` : "Loading all hawker centres…",
+      "loading",
+    );
+  }
 
   try {
-    const url = new URL("/api/hawkers", window.location.origin)
+    const url = new URL("/api/hawkers", window.location.origin);
     if (query) url.searchParams.set("q", query);
     url.searchParams.set("page", String(page));
     url.searchParams.set("limit", String(PAGE_SIZE));
+
+    if (location) {
+      url.searchParams.set("lat", String(location.lat));
+      url.searchParams.set("lng", String(location.lng));
+      url.searchParams.set("radius", String(NEARBY_RADIUS_KM));
+    }
 
     const response = await fetch(url, {
       signal: activeController.signal,
@@ -82,7 +163,7 @@ async function search(query, page = 1) {
     }
 
     const payload = await response.json();
-    renderResults(payload);
+    renderResults(payload, location);
   } catch (error) {
     if (error.name === "AbortError") {
       return;
@@ -96,21 +177,18 @@ async function search(query, page = 1) {
 }
 
 /**
- * @param {{ query: string, count: number, data: import("./types.js").HawkerCentre[] }} payload
+ * @param {import("./types.js").HawkerSearchResponse} payload
+ * @param {{ lat: number, lng: number } | null} location
  */
-function renderResults(payload) {
+function renderResults(payload, location) {
   results.replaceChildren();
+  setNearbyActive(location !== null);
 
   const { pagination } = payload;
 
   if (pagination.total === 0) {
     paginationNav.hidden = true;
-    setStatus(
-      payload.query
-        ? `No hawker centres found for “${payload.query}”.`
-        : "No hawker centres found.",
-      "empty",
-    );
+    setStatus(emptyMessage(payload, location), "empty");
     return;
   }
 
@@ -128,9 +206,10 @@ function renderResults(payload) {
   );
   const label = pagination.total === 1 ? "centre" : "centres";
   const suffix = payload.query ? ` for “${payload.query}”` : "";
+  const scope = location ? ` within ${NEARBY_RADIUS_KM} km of you` : "";
 
   setStatus(
-    `Showing ${first}–${last} of ${pagination.total} ${label}${suffix}.`,
+    `Showing ${first}–${last} of ${pagination.total} ${label}${suffix}${scope}.`,
     "ready",
   );
 
@@ -141,6 +220,31 @@ function renderResults(payload) {
   results.append(fragment);
 
   renderPagination(pagination);
+}
+
+/**
+ * @param {import("./types.js").HawkerSearchResponse} payload
+ * @param {{ lat: number, lng: number } | null} location
+ * @returns {string}
+ */
+function emptyMessage(payload, location) {
+  if (payload.query) {
+    return location
+      ? `No hawker centres matching “${payload.query}” within ${NEARBY_RADIUS_KM} km of you.`
+      : `No hawker centres found for “${payload.query}”.`;
+  }
+
+  if (location) {
+    return `No hawker centres within ${NEARBY_RADIUS_KM} km of you.`;
+  }
+
+  return "No hawker centres found.";
+}
+
+/** @param {boolean} active */
+function setNearbyActive(active) {
+  nearbyButton.classList.toggle("is-active", active);
+  nearbyButton.setAttribute("aria-pressed", String(active));
 }
 
 function renderPagination({ page, totalPages, hasPrev, hasNext }) {
@@ -176,8 +280,41 @@ function createCard(centre) {
   detailsSummary.textContent = "All closure dates";
   details.append(detailsSummary, createClosureList(centre.closures));
 
-  card.append(header, address, summary, details);
+  card.append(header, address);
+
+  if (centre.distanceKm !== undefined) {
+    card.append(createDistanceLine(centre));
+  }
+
+  card.append(summary, details);
   return card;
+}
+
+/**
+ * @param {import("./types.js").HawkerCentre} centre
+ * @returns {HTMLElement}
+ */
+function createDistanceLine(centre) {
+  const line = el("p", "card-distance");
+  line.append(el("span", "card-distance-value", `${formatDistance(centre.distanceKm)} away`));
+
+  const directions = document.createElement("a");
+  directions.className = "card-directions";
+  directions.href = `https://www.google.com/maps/dir/?api=1&destination=${centre.latitude},${centre.longitude}`;
+  directions.target = "_blank";
+  directions.rel = "noreferrer";
+  directions.textContent = "Directions";
+
+  line.append(el("span", "card-distance-sep", " · "), directions);
+  return line;
+}
+
+/** @param {number} km */
+function formatDistance(km) {
+  if (km < 1) {
+    return `${Math.round(km * 1000)} m`;
+  }
+  return `${km.toFixed(1)} km`;
 }
 
 /**

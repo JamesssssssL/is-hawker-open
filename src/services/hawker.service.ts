@@ -8,12 +8,15 @@ import type {
   HawkerCentre,
   HawkerClosure,
   HawkerRecord,
-  HawkerPage
+  HawkerPage,
+  NearbyOptions,
 } from "../types/hawker.js";
 
 import {
   getRecords
 } from "../utils/dataFetch.js"
+
+import { distanceKm } from "../utils/geo.js";
 
 // Every dataset field we read for closures is a string. Excluding "_id"
 // keeps `record[slot.start]` typed as string instead of string | number.
@@ -62,35 +65,63 @@ const CLOSURE_SLOTS: ClosureSlot[] = [
 
 
 
+interface Match {
+  record: HawkerRecord;
+  distanceKm?: number;
+}
+
 export async function searchHawkerCentres(
   query = "",
   page = 1,
   limit = 5,
+  nearby?: NearbyOptions,
 ): Promise<HawkerPage> {
   const records = await getRecords();
   const term = query.toLowerCase();
 
-  const matches = records
-    .filter((record) =>
-      !term ||
-      record.name.toLowerCase().includes(term) ||
-      record.address_myenv.toLowerCase().includes(term),
+  const matches: Match[] = records
+    .filter(
+      (record) =>
+        !term ||
+        record.name.toLowerCase().includes(term) ||
+        record.address_myenv.toLowerCase().includes(term),
+    )
+    .map((record) => ({
+      record,
+      distanceKm: nearby
+        ? distanceKm(
+            nearby.lat,
+            nearby.lng,
+            Number(record.latitude_hc),
+            Number(record.longitude_hc),
+          )
+        : undefined,
+    }))
+    .filter(
+      (match) =>
+        nearby === undefined ||
+        (match.distanceKm !== undefined && match.distanceKm <= nearby.radiusKm),
     );
+
+  // Nearest first, so pagination walks outward from the user.
+  if (nearby) {
+    matches.sort((a, b) => (a.distanceKm ?? 0) - (b.distanceKm ?? 0));
+  }
 
   const total = matches.length;
   const start = (page - 1) * limit;
-  const pageRecords = matches.slice(start, start + limit);
+  const pageMatches = matches.slice(start, start + limit);
 
   return {
     total,
-    data: pageRecords.map(toHawkerCentre)
+    data: pageMatches.map(({ record, distanceKm }) =>
+      toHawkerCentre(record, distanceKm),
+    ),
   };
-
-
 }
 
 /** Convert one raw dataset row into the JSON shape our API returns. */
-function toHawkerCentre(record: HawkerRecord): HawkerCentre {
+function toHawkerCentre(record: HawkerRecord, distance?: number): HawkerCentre {
   const closures = getClosurePeriods(record);
   const currentClosure = closures.find((closure) =>
     isWithinPeriod(new Date(), closure.start, closure.end),
@@ -101,6 +132,9 @@ function toHawkerCentre(record: HawkerRecord): HawkerCentre {
     name: record.name,
     address: record.address_myenv,
     datasetStatus: record.status,
+    latitude: Number(record.latitude_hc),
+    longitude: Number(record.longitude_hc),
+    distanceKm: distance === undefined ? undefined : Math.round(distance * 100) / 100,
     isOpen: !currentClosure,
     currentClosure: currentClosure ?? null,
     closures,

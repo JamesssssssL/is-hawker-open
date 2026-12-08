@@ -10,9 +10,20 @@ export interface HawkerCentre {
   name: string;
   address: string;
   datasetStatus: string;
+  latitude: number;
+  longitude: number;
+  /** Present only when the request included `lat` and `lng`. */
+  distanceKm?: number;
   isOpen: boolean;
   currentClosure: HawkerClosure | null;
   closures: HawkerClosure[];
+}
+
+/** Geo filter for "near me" requests. */
+export interface NearbyOptions {
+  lat: number;
+  lng: number;
+  radiusKm: number;
 }
 
 export interface PaginationMeta {
@@ -45,6 +56,8 @@ export interface HawkerRecord {
   _id: number;
   name: string;
   address_myenv: string;
+  latitude_hc: string;
+  longitude_hc: string;
   status: string;
   q1_cleaningstartdate: string;
   q1_cleaningenddate: string;

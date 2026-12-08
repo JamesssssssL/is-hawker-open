@@ -17,16 +17,12 @@
  * @property {string} name
  * @property {string} address
  * @property {string} datasetStatus
+ * @property {number} latitude
+ * @property {number} longitude
+ * @property {number} [distanceKm]
  * @property {boolean} isOpen
  * @property {HawkerClosure | null} currentClosure
  * @property {HawkerClosure[]} closures
- */
-
-/**
- * @typedef {Object} HawkerSearchResponse
- * @property {string} query
- * @property {number} count
- * @property {HawkerCentre[]} data
  */
 
 /**

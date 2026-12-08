@@ -151,6 +151,117 @@ describe("searchHawkerCentres", () => {
     expect(data[0]?.name).toBe("Amoy Street Food Centre");
   });
 
+  it("sorts nearby centres by distance and reports distanceKm", async () => {
+    mockDataset([
+      // Deliberately out of distance order: Adam → Amoy → Maxwell.
+      makeHawkerRecord({
+        _id: 1,
+        name: "Adam Road Food Centre",
+        latitude_hc: "1.324131966",
+        longitude_hc: "103.8141632",
+      }),
+      makeHawkerRecord({
+        _id: 2,
+        name: "Amoy Street Food Centre",
+        latitude_hc: "1.279129028",
+        longitude_hc: "103.8469849",
+      }),
+      makeHawkerRecord({
+        _id: 3,
+        name: "Maxwell Food Centre",
+        latitude_hc: "1.280550957",
+        longitude_hc: "103.8444595",
+      }),
+    ]);
+
+    // Standing at Maxwell: Maxwell, then Amoy, then Adam Road.
+    const { total, data } = await searchHawkerCentres("", 1, 5, {
+      lat: 1.280550957,
+      lng: 103.8444595,
+      radiusKm: 10,
+    });
+
+    expect(total).toBe(3);
+    expect(data.map((centre) => centre.id)).toEqual([3, 2, 1]);
+    expect(data[0]?.distanceKm).toBe(0);
+    expect(data[1]?.distanceKm ?? 0).toBeLessThan(data[2]?.distanceKm ?? 0);
+  });
+
+  it("excludes centres outside the radius", async () => {
+    mockDataset([
+      makeHawkerRecord({
+        _id: 1,
+        name: "Maxwell Food Centre",
+        latitude_hc: "1.280550957",
+        longitude_hc: "103.8444595",
+      }),
+      makeHawkerRecord({
+        _id: 2,
+        name: "Adam Road Food Centre",
+        latitude_hc: "1.324131966",
+        longitude_hc: "103.8141632",
+      }),
+    ]);
+
+    const { total, data } = await searchHawkerCentres("", 1, 5, {
+      lat: 1.280550957,
+      lng: 103.8444595,
+      radiusKm: 1,
+    });
+
+    expect(total).toBe(1);
+    expect(data.map((centre) => centre.id)).toEqual([1]);
+  });
+
+  it("paginates nearest first", async () => {
+    const records = Array.from({ length: 12 }, (_, index) =>
+      makeHawkerRecord({
+        _id: index + 1,
+        name: `Centre ${index + 1}`,
+        // Marching north, roughly 1.1 km apart.
+        latitude_hc: String(1.28 + index * 0.01),
+        longitude_hc: "103.8444595",
+      }),
+    ).reverse();
+
+    mockDataset(records);
+
+    const { total, data } = await searchHawkerCentres("", 2, 5, {
+      lat: 1.28,
+      lng: 103.8444595,
+      radiusKm: 50,
+    });
+
+    expect(total).toBe(12);
+    expect(data.map((centre) => centre.id)).toEqual([6, 7, 8, 9, 10]);
+  });
+
+  it("combines the text filter with the radius filter", async () => {
+    mockDataset([
+      makeHawkerRecord({
+        _id: 1,
+        name: "Maxwell Food Centre",
+        latitude_hc: "1.280550957",
+        longitude_hc: "103.8444595",
+      }),
+      makeHawkerRecord({
+        _id: 2,
+        name: "Amoy Street Food Centre",
+        latitude_hc: "1.279129028",
+        longitude_hc: "103.8469849",
+      }),
+    ]);
+
+    const { total, data } = await searchHawkerCentres("amoy", 1, 5, {
+      lat: 1.280550957,
+      lng: 103.8444595,
+      radiusKm: 1,
+    });
+
+    expect(total).toBe(1);
+    expect(data[0]?.name).toBe("Amoy Street Food Centre");
+  });
+
   it("maps an upstream HTTP failure to a 502 error", async () => {
     vi.stubGlobal(
       "fetch",

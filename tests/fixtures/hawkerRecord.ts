@@ -8,6 +8,8 @@ export function makeHawkerRecord(
     _id: 1,
     name: "Adam Road Food Centre",
     address_myenv: "2, Adam Road, Singapore 289876",
+    latitude_hc: "1.324131966",
+    longitude_hc: "103.8141632",
     status: "Existing",
     q1_cleaningstartdate: "30/3/2026",
     q1_cleaningenddate: "31/3/2026",
