@@ -12,7 +12,7 @@ Data source: [Dates of Hawker Centres Closure (NEA)](https://data.gov.sg/dataset
 - **Open/closed status** with the current closure period and a full list of closure dates
 - **Pagination** with a configurable page size
 - **Near me** — uses the browser's geolocation to show the nearest centres, with distance and Google Maps directions
-- **Caching** — the dataset is cached in memory for five minutes instead of refetched per request
+- **Caching** — the dataset is cached in memory for 12 hours instead of refetched per request
 - **TypeScript end to end**, with typed request/response layers and a Vitest + Supertest test suite
 
 ---
@@ -171,8 +171,10 @@ Because the dataset is cached, filtering, distance calculation, and pagination a
 `src/utils/dataFetch.ts` caches the raw dataset with [node-cache](https://www.npmjs.com/package/node-cache):
 
 - Key: `hawker-dataset`
-- TTL: 300 seconds
+- TTL: 43,200 seconds (12 hours), checked every 10 minutes
 - Only the raw rows are cached — not the mapped `HawkerCentre` objects
+
+The NEA schedule is published once a year, so a long TTL is safe: one upstream request per instance covers roughly a day of traffic. The trade-off is that a dataset correction from data.gov.sg can take up to 12 hours to appear on a warm instance. During the yearly dataset rollover, update `HAWKER_DATASET_ID` and restart (or wait for a cold start) rather than relying on the TTL to expire.
 
 That last point matters. `isOpen` and `currentClosure` depend on today's date in Singapore, so mapping happens on every request. Caching mapped results would freeze the open/closed status at whatever it was when the cache was filled.
 

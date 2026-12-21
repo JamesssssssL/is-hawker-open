@@ -15,9 +15,20 @@ const ROW_LIMIT = 1000; // The dataset currently has ~123 rows.
 
 /**
  * Caching mechanism
+ *
+ * The NEA closure schedule only changes once a year, so the raw dataset can be
+ * cached for a long time. One upstream request fills the cache for every request
+ * that instance serves for the next 12 hours.
  */
-const cache = new NodeCache({ stdTTL: 300, checkperiod: 60, useClones: false });
+export const CACHE_TTL_SECONDS = 12 * 60 * 60; // 12 hours
+const CACHE_CHECK_PERIOD_SECONDS = 10 * 60; // 10 minutes
 const CACHE_KEY = "hawker-dataset";
+
+const cache = new NodeCache({
+  stdTTL: CACHE_TTL_SECONDS,
+  checkperiod: CACHE_CHECK_PERIOD_SECONDS,
+  useClones: false,
+});
 
 
 export async function getRecords(): Promise<HawkerRecord[]> {

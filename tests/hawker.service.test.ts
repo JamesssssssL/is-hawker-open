@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { searchHawkerCentres } from "../src/services/hawker.service.js";
 import type { HawkerRecord } from "../src/types/hawker.js";
 import { makeHawkerRecord } from "./fixtures/hawkerRecord.js";
-import { clearCache } from "../src/utils/dataFetch.js";
+import { clearCache, CACHE_TTL_SECONDS } from "../src/utils/dataFetch.js";
 
 function mockDataset(records: HawkerRecord[]) {
   const body = JSON.stringify({
@@ -99,6 +99,19 @@ describe("searchHawkerCentres", () => {
     expect(requestUrl.searchParams.get("q")).toBeNull();
     expect(requestUrl.searchParams.get("resource_id")).toBeTruthy();
     expect(requestUrl.searchParams.get("limit")).toBe("1000");
+  });
+
+  it("reuses the cached dataset instead of refetching", async () => {
+    const fetchMock = mockDataset([makeHawkerRecord()]);
+
+    await searchHawkerCentres("amoy");
+    await searchHawkerCentres("amoy");
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the dataset cached for 12 hours", () => {
+    expect(CACHE_TTL_SECONDS).toBe(43_200);
   });
 
   it("returns an empty page when nothing matches", async () => {
