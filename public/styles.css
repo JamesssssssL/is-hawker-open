@@ -315,3 +315,27 @@ a:focus-visible {
   color: var(--muted);
   font-size: 0.9rem;
 }
+
+.info {
+  max-width: 720px;
+  padding: 0 0 3rem;
+}
+
+.info h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.35rem;
+}
+
+.info h3 {
+  margin: 1.5rem 0 0.35rem;
+  font-size: 1rem;
+}
+
+.info p {
+  margin: 0 0 0.9rem;
+  color: var(--muted);
+}
+
+.info a {
+  color: var(--accent);
+}

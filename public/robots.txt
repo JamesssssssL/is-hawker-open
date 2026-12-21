@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://is-hawker-open.vercel.app/sitemap.xml

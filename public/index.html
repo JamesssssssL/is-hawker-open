@@ -1,12 +1,38 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-SG">
 
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Singapore Hawker Centre Closures 2026 | Is It Open Today?</title>
   <meta name="description"
-    content="Search Singapore hawker centres by name or location and check whether they are open or closed for cleaning." />
-  <title>Is Hawker Open?</title>
+    content="Check if a Singapore hawker centre is open or closed for cleaning today. Search all 123 NEA centres by name or postal code, or find the nearest one." />
+  <link rel="canonical" href="https://is-hawker-open.vercel.app/" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="theme-color" content="#0b6e4f" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Is Hawker Open?" />
+  <meta property="og:title" content="Singapore Hawker Centre Closures 2026 | Is It Open Today?" />
+  <meta property="og:description"
+    content="Check if a Singapore hawker centre is open or closed for cleaning today. Search all 123 NEA centres by name or postal code, or find the nearest one." />
+  <meta property="og:url" content="https://is-hawker-open.vercel.app/" />
+  <meta property="og:image" content="https://is-hawker-open.vercel.app/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Is Hawker Open? — Singapore hawker centre closure checker" />
+  <meta property="og:locale" content="en_SG" />
+
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Singapore Hawker Centre Closures 2026 | Is It Open Today?" />
+  <meta name="twitter:description"
+    content="Check if a Singapore hawker centre is open or closed for cleaning today. Search all 123 NEA centres by name or postal code." />
+  <meta name="twitter:image" content="https://is-hawker-open.vercel.app/og-image.png" />
+
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 
@@ -15,7 +41,8 @@
     <div class="container">
       <h1>Is Hawker Open?</h1>
       <p class="tagline">
-        Search a hawker centre by name or location to see if it is open today.
+        Search Singapore hawker centres by name, postal code, or location and check
+        whether they are open or closed for cleaning today.
       </p>
 
       <form id="search-form" class="search-form" role="search">
@@ -33,7 +60,8 @@
     <p id="status" class="status" role="status" aria-live="polite">
       Loading hawker centres…
     </p>
-    <section id="results" class="results" aria-label="Search results"></section>
+    <h2 id="results-heading" class="sr-only">Search results</h2>
+    <section id="results" class="results" aria-labelledby="results-heading"></section>
     <nav id="pagination" class="pagination" aria-label="Search result pages" hidden>
       <button id="prev-page" class="pagination-button" type="button">
         Previous
@@ -43,6 +71,57 @@
         Next
       </button>
     </nav>
+
+    <section class="info" aria-labelledby="about-heading">
+      <h2 id="about-heading">Singapore hawker centre closure checker</h2>
+      <p>
+        The National Environment Agency (NEA) closure dataset currently lists 123 hawker
+        centres and markets in Singapore. Each one closes for scheduled cleaning or repair
+        works during the year. This page shows whether a centre is open today, its current
+        or next closure, and every scheduled closure date for 2026.
+      </p>
+      <p>
+        Search by centre name or postal code — for example, “Adam Road Food Centre” or
+        “289876” — and results update as you type. Select <strong>Near me</strong> to find
+        hawker centres within 2 km of your current location, sorted by distance.
+      </p>
+    </section>
+
+    <section class="info" id="faq" aria-labelledby="faq-heading">
+      <h2 id="faq-heading">Frequently asked questions</h2>
+
+      <h3>What does “open” mean on this site?</h3>
+      <p>
+        A centre is marked open when it has no scheduled cleaning or repair closure today.
+        The NEA dataset does not include daily stall opening hours, so an open centre may
+        still have stalls that are closed for the day.
+      </p>
+
+      <h3>How do I check if a hawker centre is closed for cleaning?</h3>
+      <p>
+        Search by name or postal code. Each result shows whether the centre is open today,
+        the current closure period if there is one, and all scheduled closure dates for 2026.
+      </p>
+
+      <h3>Where does the closure data come from?</h3>
+      <p>
+        The schedule comes from the NEA dataset published on
+        <a href="https://data.gov.sg/datasets/d_bda4baa634dd1cc7a6c7cad5f19e2d68/view" target="_blank"
+          rel="noreferrer">data.gov.sg</a>. It covers the 2026 closure schedule.
+      </p>
+
+      <h3>Can I find hawker centres near me?</h3>
+      <p>
+        Yes. Select <strong>Near me</strong> and allow location access. The app shows centres
+        within 2 km, nearest first, with a directions link for each one.
+      </p>
+
+      <h3>How often is the data updated?</h3>
+      <p>
+        NEA publishes a new closure schedule each year. The app caches the current dataset
+        for five minutes so it does not refetch it on every request.
+      </p>
+    </section>
   </main>
 
   <footer class="site-footer">
@@ -55,6 +134,91 @@
       </p>
     </div>
   </footer>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://is-hawker-open.vercel.app/#website",
+        "url": "https://is-hawker-open.vercel.app/",
+        "name": "Is Hawker Open?",
+        "description": "Check whether a Singapore hawker centre is open or closed for cleaning today.",
+        "inLanguage": "en-SG"
+      },
+      {
+        "@type": "WebApplication",
+        "@id": "https://is-hawker-open.vercel.app/#app",
+        "name": "Is Hawker Open?",
+        "url": "https://is-hawker-open.vercel.app/",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "SGD"
+        },
+        "description": "Search Singapore hawker centres by name or postal code and check whether they are open or closed for scheduled NEA cleaning and repair works.",
+        "featureList": [
+          "Search by hawker centre name or postal code",
+          "Today's open or closed status",
+          "Current and upcoming closure dates",
+          "Find nearby hawker centres with geolocation"
+        ],
+        "isBasedOn": "https://data.gov.sg/datasets/d_bda4baa634dd1cc7a6c7cad5f19e2d68/view"
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://is-hawker-open.vercel.app/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What does open mean on this site?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A centre is marked open when it has no scheduled cleaning or repair closure today. The NEA dataset does not include daily stall opening hours, so an open centre may still have stalls that are closed for the day."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I check if a hawker centre is closed for cleaning?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Search by name or postal code. Each result shows whether the centre is open today, the current closure period if there is one, and all scheduled closure dates for 2026."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Where does the closure data come from?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The schedule comes from the National Environment Agency (NEA) dataset published on data.gov.sg. It covers the 2026 closure schedule."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I find hawker centres near me?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Select Near me and allow location access. The app shows centres within 2 km, nearest first, with a directions link for each one."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How often is the data updated?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "NEA publishes a new closure schedule each year. The app caches the current dataset for five minutes so it does not refetch it on every request."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 
   <script src="/app.js" type="module"></script>
 </body>

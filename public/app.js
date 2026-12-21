@@ -263,7 +263,7 @@ function createCard(centre) {
 
   const header = el("div", "card-header");
   header.append(
-    el("h2", "card-title", centre.name),
+    el("h3", "card-title", centre.name),
     el(
       "span",
       `badge ${centre.isOpen ? "badge-open" : "badge-closed"}`,
